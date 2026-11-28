@@ -91,23 +91,6 @@ public class DublOrderController {
         }
     }
 
-    @PutMapping("/{dublOrderId}/models/{dublModelId}")
-    public ResponseEntity<?> updateCompletedWork(
-            @PathVariable Long dublOrderId,
-            @PathVariable Long dublModelId,
-            @RequestBody UpdateCompletedWorkRequest request) {
-        try {
-            DublOrder dublOrder = dublOrderService.updateCompletedWork(
-                    dublOrderId,
-                    dublModelId,
-                    request.getCompletedInOriginalWeek()
-            );
-            return ResponseEntity.ok(dublOrder);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
-        }
-    }
-
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteDublOrder(@PathVariable Long id) {
         boolean deleted = dublOrderService.deleteDublOrder(id);
@@ -116,15 +99,6 @@ public class DublOrderController {
         } else {
             return ResponseEntity.notFound().build();
         }
-    }
-
-    @GetMapping("/completed-work-stats")
-    public ResponseEntity<Map<Long, Integer>> getCompletedWorkForOriginalWeek(
-            @RequestParam Integer year,
-            @RequestParam Integer month,
-            @RequestParam Integer week) {
-        Map<Long, Integer> stats = dublOrderService.getCompletedWorkForOriginalWeek(year, month, week);
-        return ResponseEntity.ok(stats);
     }
 
     // DTO classes for requests
@@ -215,15 +189,4 @@ public class DublOrderController {
         }
     }
 
-    public static class UpdateCompletedWorkRequest {
-        private Integer completedInOriginalWeek;
-
-        public Integer getCompletedInOriginalWeek() {
-            return completedInOriginalWeek;
-        }
-
-        public void setCompletedInOriginalWeek(Integer completedInOriginalWeek) {
-            this.completedInOriginalWeek = completedInOriginalWeek;
-        }
-    }
 }

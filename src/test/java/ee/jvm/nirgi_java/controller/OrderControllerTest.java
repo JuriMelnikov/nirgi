@@ -1,6 +1,5 @@
 package ee.jvm.nirgi_java.controller;
 
-import ee.jvm.nirgi_java.classes.DublModel;
 import ee.jvm.nirgi_java.classes.DublOrder;
 import ee.jvm.nirgi_java.classes.Model;
 import ee.jvm.nirgi_java.classes.ModelList;
@@ -90,50 +89,70 @@ class OrderControllerTest {
     }
 
     @Test
-    void searchWithTransferredCombinesRegularAndTransferredOrders() {
+    void searchWithTransferredReturnsRegularAndTransferredOrders() {
         ModelList modelListA = modelList(5L, "Model A");
         Order regular = order(1L, "Order 1", 34, modelListA, 10);
-        Order original = order(2L, "Order 2", 33, modelListA, 20);
 
+        when(orderService.getOrdersByYearMonthWeek(2025, 8, 34)).thenReturn(List.of(regular));
+
+        // Перенесённый заказ: целевая неделя = 2025/8/34
         DublOrder dublOrder = new DublOrder();
-        dublOrder.setId(7L);
-        dublOrder.setOrder(original);
-        dublOrder.setOriginalYear(2025);
-        dublOrder.setOriginalMonth(8);
-        dublOrder.setOriginalWeek(33);
+        dublOrder.setId(50L);
         dublOrder.setTargetYear(2025);
         dublOrder.setTargetMonth(8);
         dublOrder.setTargetWeek(34);
-        DublModel dublModel = new DublModel();
-        dublModel.setId(70L);
-        dublModel.setDublOrder(dublOrder);
-        dublModel.setModelList(modelListA);
-        dublModel.setTotalCount(20);
-        dublModel.setCompletedInOriginalWeek(12);
-        dublModel.setRemainingCount(8);
-        dublOrder.setDublModels(List.of(dublModel));
+        Order original = order(7L, "Order Transferred", 30, modelListA, 5);
+        dublOrder.setOrder(original);
 
-        when(orderService.getOrdersByYearMonthWeek(2025, 8, 34)).thenReturn(List.of(regular));
         when(dublOrderService.getDublOrdersByTargetWeek(2025, 8, 34)).thenReturn(List.of(dublOrder));
 
         List<CombinedOrderDTO> result = orderController.getOrdersWithTransferred(2025, 8, 34);
 
         assertThat(result).hasSize(2);
-        CombinedOrderDTO regularDto = result.get(0);
+
+        // Обычный заказ
+        CombinedOrderDTO regularDto = result.stream()
+                .filter(dto -> !dto.isTransferred())
+                .findFirst()
+                .orElseThrow();
         assertThat(regularDto.id()).isEqualTo(1L);
         assertThat(regularDto.isTransferred()).isFalse();
         assertThat(regularDto.originalOrderId()).isNull();
         assertThat(regularDto.models())
                 .containsExactly(new CombinedOrderDTO.ModelInfo(5L, "Model A", 10, 10));
 
-        CombinedOrderDTO transferredDto = result.get(1);
-        assertThat(transferredDto.id()).isEqualTo(7L);
-        assertThat(transferredDto.name()).isEqualTo("Order 2 (перенос с недели: 33)");
-        assertThat(transferredDto.week()).isEqualTo(34);
+        // Перенесённый заказ
+        CombinedOrderDTO transferredDto = result.stream()
+                .filter(CombinedOrderDTO::isTransferred)
+                .findFirst()
+                .orElseThrow();
+        assertThat(transferredDto.id()).isEqualTo(50L);
         assertThat(transferredDto.isTransferred()).isTrue();
-        assertThat(transferredDto.originalOrderId()).isEqualTo(2L);
+        assertThat(transferredDto.originalOrderId()).isEqualTo(7L);
+        assertThat(transferredDto.year()).isEqualTo(2025);
+        assertThat(transferredDto.month()).isEqualTo(8);
+        assertThat(transferredDto.week()).isEqualTo(34);
         assertThat(transferredDto.models())
-                .containsExactly(new CombinedOrderDTO.ModelInfo(5L, "Model A", 20, 8));
+                .containsExactly(new CombinedOrderDTO.ModelInfo(5L, "Model A", 5, 5));
+    }
+
+    @Test
+    void searchWithTransferredReturnsRegularOrdersOnlyWhenNoTransferred() {
+        ModelList modelListA = modelList(5L, "Model A");
+        Order regular = order(1L, "Order 1", 34, modelListA, 10);
+
+        when(orderService.getOrdersByYearMonthWeek(2025, 8, 34)).thenReturn(List.of(regular));
+        when(dublOrderService.getDublOrdersByTargetWeek(2025, 8, 34)).thenReturn(List.of());
+
+        List<CombinedOrderDTO> result = orderController.getOrdersWithTransferred(2025, 8, 34);
+
+        assertThat(result).hasSize(1);
+        CombinedOrderDTO regularDto = result.get(0);
+        assertThat(regularDto.id()).isEqualTo(1L);
+        assertThat(regularDto.isTransferred()).isFalse();
+        assertThat(regularDto.originalOrderId()).isNull();
+        assertThat(regularDto.models())
+                .containsExactly(new CombinedOrderDTO.ModelInfo(5L, "Model A", 10, 10));
     }
 
     @Test

@@ -1,6 +1,5 @@
 package ee.jvm.nirgi_java.service;
 
-import ee.jvm.nirgi_java.classes.DublModel;
 import ee.jvm.nirgi_java.classes.DublOrder;
 import ee.jvm.nirgi_java.classes.Employee;
 import ee.jvm.nirgi_java.classes.Model;
@@ -207,7 +206,6 @@ class WorkResultServiceTest {
         transferred.setTargetYear(2026);
         transferred.setTargetMonth(3);
         transferred.setTargetWeek(34);
-        transferred.addDublModel(new DublModel(30L, transferred, shirts, 10, 9, 1));
 
         when(dublOrderRepository.findByOrderIdAndTargetYearAndTargetMonthAndTargetWeek(100L, 2026, 3, 34))
                 .thenReturn(Optional.of(transferred));
@@ -232,7 +230,6 @@ class WorkResultServiceTest {
         transferred.setTargetYear(2026);
         transferred.setTargetMonth(3);
         transferred.setTargetWeek(34);
-        transferred.addDublModel(new DublModel(30L, transferred, shirts, 10, 3, 7));
 
         when(dublOrderRepository.findByOrderIdAndTargetYearAndTargetMonthAndTargetWeek(100L, 2026, 3, 33))
                 .thenReturn(Optional.empty());

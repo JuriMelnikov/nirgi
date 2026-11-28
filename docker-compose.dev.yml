@@ -54,7 +54,7 @@ services:
       SPRING_DATASOURCE_USERNAME: ${MARIADB_USER}
       SPRING_DATASOURCE_PASSWORD: ${MARIADB_PASSWORD}
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
-      CORS_ALLOWED_ORIGINS: http://localhost:8080,http://localhost,https://localhost
+      CORS_ALLOWED_ORIGINS: http://localhost:8085,http://localhost,https://localhost
       SPRING_WEB_RESOURCES_STATIC_LOCATIONS: file:/app/static/
       SPRING_THYMELEAF_PREFIX: file:/app/templates/
       SPRING_THYMELEAF_CACHE: "false"

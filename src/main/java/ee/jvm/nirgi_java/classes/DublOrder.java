@@ -2,8 +2,6 @@ package ee.jvm.nirgi_java.classes;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Objects;
 
 @Entity
@@ -35,9 +33,6 @@ public class DublOrder {
     
     @Column(nullable = false)
     private Integer targetWeek;
-
-    @OneToMany(mappedBy = "dublOrder", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
-    private List<DublModel> dublModels = new ArrayList<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_order_id")
@@ -120,24 +115,6 @@ public class DublOrder {
 
     public void setTargetWeek(Integer targetWeek) {
         this.targetWeek = targetWeek;
-    }
-
-    public List<DublModel> getDublModels() {
-        return dublModels;
-    }
-
-    public void setDublModels(List<DublModel> dublModels) {
-        this.dublModels = dublModels;
-    }
-
-    public void addDublModel(DublModel dublModel) {
-        dublModels.add(dublModel);
-        dublModel.setDublOrder(this);
-    }
-
-    public void removeDublModel(DublModel dublModel) {
-        dublModels.remove(dublModel);
-        dublModel.setDublOrder(null);
     }
 
     public Order getCreatedOrder() {

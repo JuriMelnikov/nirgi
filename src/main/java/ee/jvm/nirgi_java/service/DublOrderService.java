@@ -1,9 +1,7 @@
 package ee.jvm.nirgi_java.service;
 
-import ee.jvm.nirgi_java.classes.DublModel;
 import ee.jvm.nirgi_java.classes.DublOrder;
 import ee.jvm.nirgi_java.classes.Model;
-import ee.jvm.nirgi_java.classes.ModelList;
 import ee.jvm.nirgi_java.classes.Order;
 import ee.jvm.nirgi_java.repository.DublOrderRepository;
 import ee.jvm.nirgi_java.repository.ModelListRepository;
@@ -97,7 +95,7 @@ public class DublOrderService {
      * @param targetWeek Целевая неделя
      * @return Созданный DublOrder
      */
-    public DublOrder createDublOrder(Long orderId, Map<Long, Integer> completedWork, 
+    public DublOrder createDublOrder(Long orderId, Map<Long, Integer> completedWork,
                                       Integer targetYear, Integer targetMonth, Integer targetWeek) {
         Order originalOrder = orderRepository.findById(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Order not found with id: " + orderId));
@@ -105,9 +103,20 @@ public class DublOrderService {
         // Проверяем, не существует ли уже дубликат для этой целевой недели
         Optional<DublOrder> existingDubl = dublOrderRepository
                 .findByOrderIdAndTargetYearAndTargetMonthAndTargetWeek(orderId, targetYear, targetMonth, targetWeek);
-        
+
         if (existingDubl.isPresent()) {
             throw new IllegalStateException("DublOrder already exists for this order and target week");
+        }
+
+        // Проверяем, что выполненная работа не превышает заказанное количество по каждой модели
+        for (Model model : originalOrder.getModels()) {
+            Long modelListId = model.getModelList().getId();
+            Integer totalCount = model.getCount();
+            Integer completedInOriginalWeek = completedWork.getOrDefault(modelListId, 0);
+
+            if (totalCount - completedInOriginalWeek < 0) {
+                throw new IllegalArgumentException("Completed work cannot exceed total count for model: " + modelListId);
+            }
         }
 
         DublOrder dublOrder = new DublOrder();
@@ -118,51 +127,6 @@ public class DublOrderService {
         dublOrder.setTargetYear(targetYear);
         dublOrder.setTargetMonth(targetMonth);
         dublOrder.setTargetWeek(targetWeek);
-
-        // Создаем DublModel для каждой модели в оригинальном ордере
-        for (Model model : originalOrder.getModels()) {
-            Long modelListId = model.getModelList().getId();
-            Integer totalCount = model.getCount();
-            Integer completedInOriginalWeek = completedWork.getOrDefault(modelListId, 0);
-            Integer remainingCount = totalCount - completedInOriginalWeek;
-
-            if (remainingCount < 0) {
-                throw new IllegalArgumentException("Completed work cannot exceed total count for model: " + modelListId);
-            }
-
-            // Создаем только если есть невыполненная работа
-            if (remainingCount > 0) {
-                DublModel dublModel = new DublModel();
-                dublModel.setDublOrder(dublOrder);
-                dublModel.setModelList(model.getModelList());
-                dublModel.setTotalCount(totalCount);
-                dublModel.setCompletedInOriginalWeek(completedInOriginalWeek);
-                dublModel.setRemainingCount(remainingCount);
-                dublOrder.addDublModel(dublModel);
-            }
-        }
-
-        return dublOrderRepository.save(dublOrder);
-    }
-
-    /**
-     * Обновляет количество выполненной работы в оригинальной неделе для конкретной модели
-     */
-    public DublOrder updateCompletedWork(Long dublOrderId, Long dublModelId, Integer completedInOriginalWeek) {
-        DublOrder dublOrder = dublOrderRepository.findById(dublOrderId)
-                .orElseThrow(() -> new IllegalArgumentException("DublOrder not found with id: " + dublOrderId));
-
-        DublModel dublModel = dublOrder.getDublModels().stream()
-                .filter(dm -> dm.getId().equals(dublModelId))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("DublModel not found with id: " + dublModelId));
-
-        if (completedInOriginalWeek < 0 || completedInOriginalWeek > dublModel.getTotalCount()) {
-            throw new IllegalArgumentException("Invalid completed work value");
-        }
-
-        dublModel.setCompletedInOriginalWeek(completedInOriginalWeek);
-        dublModel.setRemainingCount(dublModel.getTotalCount() - completedInOriginalWeek);
 
         return dublOrderRepository.save(dublOrder);
     }
@@ -176,19 +140,4 @@ public class DublOrderService {
         }
     }
 
-    /**
-     * Получает статистику выполненной работы для оригинальной недели (для расчета зарплаты)
-     */
-    public Map<Long, Integer> getCompletedWorkForOriginalWeek(Integer year, Integer month, Integer week) {
-        List<DublOrder> dublOrders = dublOrderRepository.findByOriginalYearAndOriginalMonthAndOriginalWeek(year, month, week);
-        
-        return dublOrders.stream()
-            .collect(java.util.stream.Collectors.toMap(
-                dublOrder -> dublOrder.getOrder().getId(),
-                dublOrder -> dublOrder.getDublModels().stream()
-                    .mapToInt(DublModel::getCompletedInOriginalWeek)
-                    .sum(),
-                (existing, replacement) -> existing + replacement
-            ));
-    }
 }

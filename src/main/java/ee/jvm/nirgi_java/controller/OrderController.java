@@ -1,6 +1,5 @@
 package ee.jvm.nirgi_java.controller;
 
-import ee.jvm.nirgi_java.classes.DublModel;
 import ee.jvm.nirgi_java.classes.DublOrder;
 import ee.jvm.nirgi_java.classes.Order;
 import ee.jvm.nirgi_java.dto.CombinedOrderDTO;
@@ -10,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -54,6 +54,7 @@ public class OrderController {
     }
 
     @GetMapping("/search-with-transferred")
+    @Transactional(readOnly = true)
     public List<CombinedOrderDTO> getOrdersWithTransferred(
             @RequestParam(required = false) Integer year,
             @RequestParam(required = false) Integer month,
@@ -68,22 +69,29 @@ public class OrderController {
                 List<CombinedOrderDTO.ModelInfo> modelInfos = order.getModels().stream()
                     .map(m -> new CombinedOrderDTO.ModelInfo(m.getModelList(), m.getCount(), m.getCount()))
                     .toList();
-                result.add(new CombinedOrderDTO(order.getId(), order.getName(), order.getYear(), 
+                result.add(new CombinedOrderDTO(order.getId(), order.getName(), order.getYear(),
                     order.getMonth(), order.getWeek(), modelInfos, false, null));
             }
 
+            // Перенесённые заказы (DublOrder), чья целевая неделя совпадает с запрашиваемой.
+            // Они должны отображаться на целевой дате переноса.
             List<DublOrder> transferredOrders = dublOrderService.getDublOrdersByTargetWeek(year, month, week);
             log.debug("Transferred orders found: {}", transferredOrders.size());
             for (DublOrder dublOrder : transferredOrders) {
-                log.debug("Transferred order: id={}, targetYear={}, targetMonth={}, targetWeek={}",
-                        dublOrder.getId(), dublOrder.getTargetYear(), dublOrder.getTargetMonth(), dublOrder.getTargetWeek());
                 Order originalOrder = dublOrder.getOrder();
-                List<CombinedOrderDTO.ModelInfo> modelInfos = dublOrder.getDublModels().stream()
-                    .map(dm -> new CombinedOrderDTO.ModelInfo(dm.getModelList(), dm.getTotalCount(), dm.getRemainingCount()))
+                List<CombinedOrderDTO.ModelInfo> modelInfos = originalOrder.getModels().stream()
+                    .map(m -> new CombinedOrderDTO.ModelInfo(m.getModelList(), m.getCount(), m.getCount()))
                     .toList();
-                result.add(new CombinedOrderDTO(dublOrder.getId(), originalOrder.getName() + " (перенос с недели: " + dublOrder.getOriginalWeek() + ")",
-                    dublOrder.getTargetYear(), dublOrder.getTargetMonth(), dublOrder.getTargetWeek(),
-                    modelInfos, true, originalOrder.getId()));
+                result.add(new CombinedOrderDTO(
+                    dublOrder.getId(),
+                    originalOrder.getName(),
+                    dublOrder.getTargetYear(),
+                    dublOrder.getTargetMonth(),
+                    dublOrder.getTargetWeek(),
+                    modelInfos,
+                    true,
+                    originalOrder.getId()
+                ));
             }
         }
         log.debug("Total orders returned: {}", result.size());
