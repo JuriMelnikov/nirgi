@@ -772,7 +772,7 @@ function renderOrdersTable(orders) {
         
         tr.innerHTML = `
             <td>${index + 1}</td>
-            <td>${order.name}</td>
+            <td>${order.name}${order.isTransferred ? ` (перенос с недели ${order.originalWeek})` : ''}</td>
             <td>
                 <div class="flex gap-1">
                     ${!isTransferred ? `

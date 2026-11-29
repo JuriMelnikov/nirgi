@@ -11,7 +11,10 @@ public record CombinedOrderDTO(
     Integer week,
     List<ModelInfo> models,
     boolean isTransferred,
-    Long originalOrderId
+    Long originalOrderId,
+    Integer originalYear,
+    Integer originalMonth,
+    Integer originalWeek
 ) {
     public record ModelInfo(
         Long modelListId,

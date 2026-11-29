@@ -70,7 +70,7 @@ public class OrderController {
                     .map(m -> new CombinedOrderDTO.ModelInfo(m.getModelList(), m.getCount(), m.getCount()))
                     .toList();
                 result.add(new CombinedOrderDTO(order.getId(), order.getName(), order.getYear(),
-                    order.getMonth(), order.getWeek(), modelInfos, false, null));
+                    order.getMonth(), order.getWeek(), modelInfos, false, null, null, null, null));
             }
 
             // Перенесённые заказы (DublOrder), чья целевая неделя совпадает с запрашиваемой.
@@ -90,7 +90,10 @@ public class OrderController {
                     dublOrder.getTargetWeek(),
                     modelInfos,
                     true,
-                    originalOrder.getId()
+                    originalOrder.getId(),
+                    originalOrder.getYear(),
+                    originalOrder.getMonth(),
+                    originalOrder.getWeek()
                 ));
             }
         }
