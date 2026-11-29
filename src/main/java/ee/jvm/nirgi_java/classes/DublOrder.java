@@ -34,10 +34,6 @@ public class DublOrder {
     @Column(nullable = false)
     private Integer targetWeek;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "created_order_id")
-    private Order createdOrder;
-
     public DublOrder() {
     }
 
@@ -115,14 +111,6 @@ public class DublOrder {
 
     public void setTargetWeek(Integer targetWeek) {
         this.targetWeek = targetWeek;
-    }
-
-    public Order getCreatedOrder() {
-        return createdOrder;
-    }
-
-    public void setCreatedOrder(Order createdOrder) {
-        this.createdOrder = createdOrder;
     }
 
     @Override
