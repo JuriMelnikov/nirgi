@@ -44,7 +44,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: spring_app_dev
+    container_name: spring_app_dev_java
     restart: unless-stopped
     ports:
       - "8080:8080"   # Приложение: http://localhost:8080

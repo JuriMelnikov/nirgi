@@ -69,8 +69,16 @@ public class OrderController {
                 List<CombinedOrderDTO.ModelInfo> modelInfos = order.getModels().stream()
                     .map(m -> new CombinedOrderDTO.ModelInfo(m.getModelList(), m.getCount(), m.getCount()))
                     .toList();
+                List<DublOrder> dublOrders = dublOrderService.getDublOrdersByOrderId(order.getId());
+                Integer transferredWeek = null;
+                Integer transferredMonth = null;
+                if (!dublOrders.isEmpty()) {
+                    transferredWeek = dublOrders.get(0).getTargetWeek();
+                    transferredMonth = dublOrders.get(0).getTargetMonth();
+                }
                 result.add(new CombinedOrderDTO(order.getId(), order.getName(), order.getYear(),
-                    order.getMonth(), order.getWeek(), modelInfos, false, null, null, null, null));
+                    order.getMonth(), order.getWeek(), modelInfos, false, null, null, null, null,
+                    transferredWeek, transferredMonth));
             }
 
             // Перенесённые заказы (DublOrder), чья целевая неделя совпадает с запрашиваемой.
@@ -93,7 +101,9 @@ public class OrderController {
                     originalOrder.getId(),
                     originalOrder.getYear(),
                     originalOrder.getMonth(),
-                    originalOrder.getWeek()
+                    originalOrder.getWeek(),
+                    null,
+                    null
                 ));
             }
         }

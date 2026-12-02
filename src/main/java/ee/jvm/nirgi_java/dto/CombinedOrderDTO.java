@@ -14,7 +14,9 @@ public record CombinedOrderDTO(
     Long originalOrderId,
     Integer originalYear,
     Integer originalMonth,
-    Integer originalWeek
+    Integer originalWeek,
+    Integer transferredWeek,
+    Integer transferredMonth
 ) {
     public record ModelInfo(
         Long modelListId,

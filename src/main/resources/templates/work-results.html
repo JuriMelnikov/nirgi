@@ -249,22 +249,14 @@
                 </div>
 
                 <!-- Summary -->
-                <div id="summarySection" class="hidden stats stats-vertical lg:stats-horizontal shadow w-full mt-6 mb-6">
-                    <div class="stat">
-                        <div class="stat-title text-right">Общее время</div>
-                        <div class="stat-value text-primary text-right text-sm lg:text-base" id="totalTime">00:00:00</div>
-                        <div class="stat-desc text-right">За указанный период</div>
-                    </div>
-                    <div class="stat">
-                        <div class="stat-title text-right">Общая сумма</div>
-                        <div class="stat-value text-secondary text-right text-sm lg:text-base" id="totalEarnings">0.000</div>
-                        <div class="stat-desc text-right">За указанный период</div>
-                    </div>
+                <div id="summarySection" class="hidden stats stats-vertical lg:stats-horizontal shadow w-full">
+                    <div class="stat flex items-center justify-end gap-4"><div class="stat-title text-right w-32">Общее время</div><div class="stat-value text-primary text-right text-sm lg:text-base" id="totalTime">00:00:00</div></div>
+                    <div class="stat flex items-center justify-end gap-4"><div class="stat-title text-right w-32">Общая сумма</div><div class="stat-value text-secondary text-right text-sm lg:text-base" id="totalEarnings">0.000</div></div>
                 </div>
 
                 <!-- Work results table -->
-                <div class="mt-8">
-                    <h3 class="font-bold text-lg mb-4">Добавленные результаты работы</h3>
+                <div>
+                    <h3 class="font-bold text-lg">Добавленные результаты работы</h3>
                     <div class="overflow-x-auto">
                         <table class="table table-zebra w-full" style="table-layout: fixed;">
                             <colgroup>
